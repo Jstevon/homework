@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>长征图书封面比较 · ScholarSpace</title>
+  <link rel="stylesheet" href="./cover-study.css">
+  <script defer src="./cover-study-entry.js"></script>
+</head>
+<body>
+<header><div class="bar"><strong>ScholarSpace</strong><span>出版视觉研究</span><a class="project" href="/#graph">返回知识图谱 ↗</a></div></header>
+<main data-study>
+  <div class="intro"><div><h1>长征图书封面比较</h1><p>8 本图书，同一场线上书展。沿着书与特征的连线，回到原封面核对。</p></div><a class="source" href="https://lib.xiyi.edu.cn/info/1214/7802.htm" target="_blank" rel="noopener">西安医学院图书馆书展 ↗</a></div>
+  <nav id="questions" aria-label="选择比较问题"></nav>
+  <p id="status" role="status">正在载入书展封面和测量结果…</p>
+  <div id="results" hidden>
+    <section class="finding" aria-live="polite"><h2 id="headline"></h2><p id="explanation"></p></section>
+    <div class="bench">
+      <section class="graphpanel">
+        <div class="graphhead"><h2>书与特征的关系</h2><span>◆ 图书　● 特征</span></div>
+        <canvas id="globe" tabindex="0" aria-label="球形关系图，可拖动或用方向键旋转。也可以使用下方分组按钮和右侧选书菜单。"></canvas>
+        <div class="controls"><span>拖动旋转 · 点选节点</span><div><button id="out" aria-label="缩小">−</button><button id="reset" aria-label="复位视角">⟲</button><button id="in" aria-label="放大">+</button></div></div>
+        <div class="groups" id="groups" aria-label="按特征查看书目"></div>
+        <p id="members" aria-live="polite"></p>
+      </section>
+      <section class="evidence"><div class="evidencehead"><h2>封面对读</h2><span>可更换任意两本</span></div>
+        <div id="pair" class="pair"></div>
+      </section>
+    </div>
+    <section class="cross"><div><h2>不同书展主题下的分布</h2><p>行采用书展原有分组，每格为符合该特征的册数。切换上方问题，表格随图更新。</p></div><div id="cross"></div></section>
+    <details id="method"><summary>样本、测量与编码口径</summary>
+      <p>选取西安医学院图书馆纪念长征胜利 90 周年专题书展第一期列出的 12 本书，纳入正副书名含“长征”、书展著录年份在 2012 年及以后的全部 8 本。年份与出版者依书展著录，观察单位为该条目展示的一张电子封面。每张图为 142 × 189 像素，分母为 26,838 个像素，保留原图上的边框和底部横带。</p>
+      <p>红色面积由程序逐像素测量。将 sRGB 转为 HSV，色相在 [345°, 360°) 或 [0°, 20°)、饱和度 ≥ 0.30 且明度 ≥ 0.20 的像素计入。这个口径包括部分橙红和棕红。分组按未四舍五入的面积比计算，10% 与 50% 是本页预设的描述界线。色样为 sRGB 三通道各分 8 档后，像素最多的三个色箱的平均色。</p>
+      <p>主标题按主书名汉字的阅读方向编码。人物按封面中可辨的呈现方式初标，同一张只取一类，边角小图标单列。“未辨见”指当前缩略图的可见程度。标题方向、人物与配色位置说明均为 AI 看图初标，供研究者复核。</p>
+      <p>本页可用于挑选后续对读案例。字体名称、实际字号、图像媒介来源、内页叙事和具体人物身份仍需高清图版、版权页或实物。政党形象的解释还需与正文、图注和编辑材料互证。</p>
+    </details>
+    <footer><a href="https://lib.xiyi.edu.cn/info/1214/7802.htm" target="_blank" rel="noopener">书目与图版出处 ↗</a><button id="csv">下载 8 本书的编码表 ↓</button></footer>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,1655 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>球形特征图谱 · ScholarSpace</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiByeD0iMTEiIGZpbGw9IiM2NjUwYjciLz48cGF0aCBkPSJNMTAgMTFoOXYxOGgtOXpNMjIgMTFoM3YxOGgtM3pNMjggMTFoMnYxOGgtMnoiIGZpbGw9IiNmZmYiLz48L3N2Zz4NCg==">
+  <style>:root {
+  color-scheme: light;
+  --paper: #f4f4ee;
+  --card: #fdfdf8;
+  --ink: #1b302d;
+  --muted: #596965;
+  --line: #d5dcd3;
+  --accent: #265d50;
+  --mono: 'IBM Plex Mono', Consolas, monospace;
+  font-family: Inter, 'Microsoft YaHei', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button,
+a,
+select {
+  touch-action: manipulation;
+}
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+input:focus-visible,
+canvas:focus-visible {
+  outline: 3px solid #cb843c;
+  outline-offset: 3px;
+}
+button {
+  color: inherit;
+}
+a {
+  color: var(--accent);
+}
+[hidden] {
+  display: none !important;
+}
+.top {
+  padding: 0 clamp(18px, 3.5vw, 64px);
+  height: 64px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  background: var(--card);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: -0.65px;
+  font-size: 19px;
+}
+.brand img {
+  width: 30px;
+  height: 30px;
+}
+.bar-line {
+  height: 16px;
+  width: 1px;
+  background: var(--line);
+}
+.crumb,
+.back {
+  font-size: 13px;
+  color: var(--muted);
+}
+.back {
+  margin-left: auto;
+  text-decoration: none;
+}
+.back:hover {
+  text-decoration: underline;
+}
+main {
+  max-width: 1720px;
+  margin: auto;
+  padding: 32px clamp(16px, 3.5vw, 64px) 50px;
+}
+.intro,
+.index-head,
+.viewer-head,
+.stage-head,
+.stage-foot,
+.stage-title,
+.detail-head {
+  display: flex;
+  align-items: center;
+}
+.intro {
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0 0 24px;
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #49665b;
+  font: 700 10px var(--mono);
+  letter-spacing: 2.1px;
+  margin: 0 0 9px;
+}
+.kicker span,
+.mini-line {
+  width: 22px;
+  height: 2px;
+  background: #7d9c67;
+}
+.intro h1 {
+  font-family: 'Noto Serif CJK SC', 'Songti SC', SimSun, serif;
+  font-size: clamp(28px, 3vw, 46px);
+  line-height: 1.22;
+  letter-spacing: -1.5px;
+  margin: 0;
+  font-weight: 700;
+}
+.sub,
+.hint {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.sub {
+  margin: 10px 0 0;
+}
+.source {
+  display: flex;
+  padding: 3px;
+  background: #e8ece3;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.source button {
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  font-size: 13px;
+  padding: 8px 14px;
+}
+.source button[aria-pressed='true'] {
+  background: var(--card);
+  box-shadow: 0 1px 4px #26352a20;
+  color: var(--accent);
+  font-weight: 650;
+}
+.workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(184px, 0.86fr) minmax(350px, 2.75fr) minmax(224px, 1.13fr);
+  gap: 13px;
+  align-items: stretch;
+}
+.panel,
+.stage {
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+.panel {
+  background: var(--card);
+  padding: 20px;
+}
+.filter,
+.details {
+  max-height: 625px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+h2 {
+  font-size: 16px;
+  letter-spacing: 0.05px;
+  margin: 0;
+}
+h3 {
+  margin: 0;
+}
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: #e9eee5;
+  color: #476251;
+  font: 12px var(--mono);
+  vertical-align: 2px;
+}
+.hint {
+  font-size: 12px;
+  margin: 6px 0 12px;
+}
+.rule {
+  height: 1px;
+  background: var(--line);
+  margin: 18px 0;
+}
+.book-list,
+.layers {
+  display: grid;
+  gap: 4px;
+}
+.book-list {
+  max-height: 195px;
+  overflow: auto;
+}
+.layers {
+  margin-top: 10px;
+}
+.book,
+.layer {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  text-align: left;
+  border-radius: 6px;
+  min-height: 36px;
+  padding: 6px 7px;
+  font-size: 13px;
+}
+.book:hover,
+.layer:hover,
+.chip:hover {
+  background: #ecf0e8;
+}
+.book[aria-pressed='true'],
+.layer[aria-pressed='true'] {
+  background: #e8eee5;
+  color: #244e3e;
+  border-color: #cad9c9;
+}
+.book-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 22px;
+  height: 22px;
+  border: 1px solid #b2c5b5;
+  color: #4c6756;
+  font: 11px var(--mono);
+  border-radius: 3px;
+}
+.book[aria-pressed='true'] .book-mark {
+  background: #3b6353;
+  color: white;
+}
+.layer small {
+  margin-left: auto;
+  font: 11px var(--mono);
+  color: var(--muted);
+}
+.dot {
+  height: 10px;
+  width: 10px;
+  flex-shrink: 0;
+  display: inline-block;
+  border-radius: 50%;
+  background: var(--dot);
+  border: 1px solid #293f3a42;
+}
+.field-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+select {
+  width: 100%;
+  font-size: 13px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--ink);
+  background: var(--card);
+}
+.stage {
+  height: clamp(490px, 64vh, 625px);
+  background: radial-gradient(ellipse at 52% 48%, #173e3e 0, #102e30 46%, #10272a 83%);
+  color: #e7f1e7;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-color: #153532;
+}
+.stage-head,
+.stage-foot {
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px 20px;
+}
+#empty-map button {
+  pointer-events: auto;
+  justify-self: center;
+  margin-top: 12px;
+  padding: 7px 16px;
+  border: 1px solid #94b5ac;
+  border-radius: 6px;
+  background: #e7f1e7;
+  color: #193a38;
+}
+.stage-head {
+  border-bottom: 1px solid #c6f3df15;
+}
+.stage-title,
+.detail-head {
+  gap: 9px;
+}
+.stage-title h2 {
+  font-size: 15px;
+  color: #e4eee4;
+}
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #a8d8b2;
+  box-shadow: 0 0 9px #a8e5bd55;
+}
+.stage-badge {
+  font-size: 11px;
+  color: #c8dac8;
+  background: #b9d9be0e;
+  border: 1px solid #b1d0c12c;
+  padding: 3px 8px;
+  border-radius: 20px;
+}
+.space {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+}
+.space canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.space canvas:active {
+  cursor: grabbing;
+}
+#empty-map {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.9;
+  padding: 30px;
+  pointer-events: none;
+  background: #112b2cdc;
+  color: #d4e5d7;
+}
+.stage-foot {
+  padding: 8px 20px 0;
+  font-size: 12px;
+  color: #d0e2d8;
+}
+.map-controls {
+  display: flex;
+  gap: 3px;
+}
+.map-controls button {
+  width: 30px;
+  height: 29px;
+  background: #effff408;
+  border: 1px solid #94b5ac55;
+  color: #e5f3e8;
+  border-radius: 4px;
+  font-size: 17px;
+}
+.gesture {
+  font-size: 11px;
+  color: #a3bdb4;
+  margin: 5px 20px 14px;
+}
+.detail-head {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.mini-line {
+  width: 14px;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #52665a;
+  font-size: 12px;
+  margin: 16px 0 6px;
+}
+.detail-title {
+  font-family: SimSun, 'Songti SC', serif;
+  font-size: clamp(21px, 2vw, 31px);
+  overflow-wrap: anywhere;
+  line-height: 1.34;
+}
+.meta,
+.evidence small,
+.ref-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.meta {
+  margin: 6px 0 13px;
+}
+.evidence {
+  border-top: 1px solid var(--line);
+  padding: 13px 0;
+}
+.evidence h4 {
+  font-size: 13px;
+  margin: 0 0 5px;
+}
+.state {
+  display: inline-block;
+  border-radius: 4px;
+  font-size: 11px;
+  background: #eaf1e8;
+  color: #3c5a4a;
+  padding: 2px 5px;
+}
+.state.pending {
+  color: #7b541c;
+  background: #f6eacf;
+}
+.ref-note {
+  margin: 5px 0;
+  overflow-wrap: anywhere;
+}
+.ref-note a {
+  font-size: 12px;
+}
+.plate-button {
+  width: 100%;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #f4f5ee;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  margin-top: 6px;
+}
+.plate-button img {
+  width: 55px;
+  height: 43px;
+  object-fit: contain;
+  background: #e4e7dc;
+  border-radius: 3px;
+}
+.plate-button span {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.no-data {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.75;
+}
+.index {
+  margin-top: 14px;
+}
+.index-head,
+.viewer-head {
+  justify-content: space-between;
+  gap: 12px;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #f6f7f0;
+  padding: 5px 8px;
+}
+.search input {
+  width: 155px;
+  max-width: 35vw;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+}
+.index-group {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  border-top: 1px solid #dce2d9;
+  padding: 10px 0 0;
+  margin-top: 10px;
+}
+.index-group h3 {
+  font-size: 12px;
+  min-width: 56px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: transparent;
+  font-size: 12px;
+  padding: 4px 9px;
+}
+.chip[aria-pressed='true'] {
+  border-color: #52765f;
+  background: #e3ecdf;
+}
+.match {
+  font: 10px var(--mono);
+  color: #526858;
+}
+.index .no-data {
+  margin-bottom: 0;
+}
+#status {
+  padding: 20px 0;
+}
+.viewer-head button {
+  font-size: 20px;
+  background: none;
+  border: none;
+}
+.viewer-head strong {
+  overflow-wrap: anywhere;
+}
+dialog {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  width: min(880px, 94vw);
+  background: var(--card);
+  color: var(--ink);
+}
+dialog::backdrop {
+  background: #102322bd;
+}
+#plate {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  margin: 14px auto;
+}
+#viewer-caption {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+@media (min-width: 1650px) {
+  main {
+    padding-top: 42px;
+  }
+  .workspace-grid {
+    gap: 18px;
+  }
+}
+@media (max-width: 1100px) {
+  .panel {
+    padding: 15px;
+  }
+  .workspace-grid {
+    gap: 9px;
+    grid-template-columns: minmax(158px, 0.83fr) minmax(305px, 2.15fr) minmax(188px, 1fr);
+  }
+  main {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
+@media (max-width: 840px) {
+  .workspace-grid {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+  .details {
+    grid-column: 1/-1;
+    max-height: 310px;
+  }
+  .stage {
+    height: 490px;
+  }
+  .intro h1 {
+    font-size: 32px;
+  }
+}
+@media (max-width: 590px) {
+  main {
+    padding: 20px 12px;
+  }
+  .top {
+    height: 52px;
+    padding: 0 13px;
+  }
+  .crumb,
+  .bar-line {
+    display: none;
+  }
+  .intro {
+    align-items: flex-start;
+    gap: 13px;
+    flex-wrap: wrap;
+    margin-bottom: 15px;
+  }
+  .intro h1 {
+    font-size: 30px;
+  }
+  .source button {
+    padding: 6px 11px;
+  }
+  .workspace-grid {
+    display: flex;
+    flex-direction: column;
+  }
+  .stage {
+    order: 0;
+    height: 450px;
+  }
+  .filter {
+    order: 1;
+  }
+  .details {
+    order: 2;
+    max-height: none;
+  }
+  .book-list,
+  .layers {
+    display: flex;
+    flex-wrap: wrap;
+    max-height: 120px;
+    overflow: auto;
+  }
+  .book,
+  .layer {
+    width: auto;
+  }
+  .rule {
+    margin: 11px 0;
+  }
+  .index-group {
+    display: block;
+  }
+  .index-group h3 {
+    margin-bottom: 7px;
+  }
+  .filter .hint {
+    margin-bottom: 5px;
+  }
+  .index-head {
+    flex-wrap: wrap;
+  }
+}
+</style>
+
+</head>
+<body data-offline>
+  <header class="top"><span class="brand"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCI+PHJlY3Qgd2lkdGg9IjQwIiBoZWlnaHQ9IjQwIiByeD0iMTEiIGZpbGw9IiM2NjUwYjciLz48cGF0aCBkPSJNMTAgMTFoOXYxOGgtOXpNMjIgMTFoM3YxOGgtM3pNMjggMTFoMnYxOGgtMnoiIGZpbGw9IiNmZmYiLz48L3N2Zz4NCg==" alt="">ScholarSpace</span><span class="bar-line"></span><span class="crumb">出版视觉研究实验室</span></header>
+  <main>
+    <div class="intro"><div><p class="kicker"><span></span> KNOWLEDGE GLOBE</p><h1>书籍视觉特征图谱</h1><p class="sub" id="project-name">出版属性、视觉形式、视觉叙事与形象表达</p></div>
+      <span class="sub">离线演示 · 模拟数据　<a href="./长征图书封面比较.html">查看真实封面比较 ↗</a></span>
+    </div>
+    <div id="status" role="status">正在打开图谱…</div>
+    <div id="workspace" hidden>
+      <div class="workspace-grid">
+        <aside class="filter panel">
+          <h2>研究样本 <span class="count" id="book-count"></span></h2>
+          <p class="hint">选择一至两本书可对照特征。</p>
+          <div id="book-list" class="book-list"></div>
+          <div class="rule"></div>
+          <h2>研究层级</h2>
+          <div id="layers" class="layers"></div>
+          <div class="rule"></div>
+          <label class="field-label" for="part">书籍部位</label><select id="part"></select>
+        </aside>
+        <section class="stage" aria-label="球形关系图">
+          <div class="stage-head"><div class="stage-title"><span class="live-dot"></span><h2>特征关系</h2></div><span id="source-label" class="stage-badge"></span></div>
+          <div class="space">
+            <canvas id="globe" tabindex="0" aria-label="可旋转的三维关系球，方向键旋转，加减键缩放。也可通过下方特征索引选择节点。"></canvas>
+            <div id="empty-map" hidden></div>
+          </div>
+          <div class="stage-foot"><span id="map-summary"></span><div class="map-controls"><button id="zoom-out" aria-label="缩小">−</button><button id="reset" aria-label="复位视角" title="复位视角">⟲</button><button id="zoom-in" aria-label="放大">+</button></div></div>
+          <p class="gesture">拖动旋转 · 滚轮缩放 · 点选特征查看来源</p>
+        </section>
+        <aside class="details panel" aria-label="特征详情">
+          <div class="detail-head"><span class="mini-line"></span><h2>特征详情</h2></div>
+          <div id="detail"></div>
+        </aside>
+      </div>
+      <section class="index panel"><div class="index-head"><h2>特征索引 <span class="count" id="feature-count"></span></h2><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="查找特征或变量" aria-label="查找特征或变量"></label></div><div id="index"></div></section>
+    </div>
+  </main>
+  <dialog id="viewer"><div class="viewer-head"><strong id="viewer-title"></strong><button id="close-viewer" aria-label="关闭图版">×</button></div><img id="plate" alt=""><p id="viewer-caption"></p></dialog>
+<script>(() => {
+  // public/ui.js
+  var esc = (value) => String(value ?? "").replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  // public/cross-case-demo.js
+  var books = [
+    { id: "demo-a", code: "DEMO-A", title: "样例甲 · 路线纪事", year: "演示年份 A", publisher: "模拟样本", category: "路线型", caseTags: ["典型案例"], study: { profile: { theme: "路线与空间", audience: "通识读者", genre: "纪事" } } },
+    { id: "demo-b", code: "DEMO-B", title: "样例乙 · 图像故事", year: "演示年份 B", publisher: "模拟样本", category: "图像叙事型", study: { profile: { theme: "人物与行动", audience: "青少年", genre: "图画读本" } } },
+    { id: "demo-c", code: "DEMO-C", title: "样例丙 · 页间叙事", year: "演示年份 C", publisher: "模拟样本", category: "图像叙事型", caseTags: ["反例"], study: { profile: { theme: "人物与行动", audience: "青少年", genre: "图画读本" } } }
+  ];
+  var definitions = [
+    ["palette", "色彩", ["红灰对比", "纯灰阶", "红灰对比"]],
+    ["layout", "版式", ["图左文右", "图左文右", "图上文下"]],
+    ["text", "图文关系", ["图注说明", "图注说明", "图注说明"]]
+  ];
+  var parts = ["封面", "目录", "跨页"];
+  var records = books.map((book) => ({ ...book, kind: "book" }));
+  var reviewed = {};
+  for (const book of books) {
+    for (const part of parts) records.push({ id: book.id + "-" + part, kind: "asset", book: book.id, category: part, page: part === "跨页" ? "演示 p. 2–3" : "演示 · 无页码", filename: "模拟图版 " + part, annotations: [] });
+  }
+  for (const [key, name, values] of definitions) {
+    records.push({ id: "demo-var-" + key, kind: "manual", name, unit: "跨页级", version: 1, valueType: "单选", options: [...new Set(values)].join("\n") });
+    for (const [i, book] of books.entries()) {
+      const id = book.id + "-" + key, asset = book.id + "-跨页";
+      records.push({
+        id,
+        kind: "coding",
+        book: book.id,
+        manual: "demo-var-" + key,
+        manualVersion: 1,
+        value: values[i],
+        phase: "正式编码",
+        unitLabel: "演示 p. 2–3",
+        basis: "仅用于操作演示。示意页的色块、文字块和图注构成预设测试条件。",
+        assets: [asset]
+      });
+      if (!(book.id === "demo-c" && key === "palette")) reviewed[id] = values[i];
+    }
+  }
+  var demoCaseData = { books: records.filter((row) => row.kind === "book"), records, reviewed };
+  function demoImage(asset) {
+    const book = books.find((row) => row.id === asset.book);
+    const index = books.indexOf(book), color = index === 1 ? "#596b73" : "#a34e44";
+    const image = index === 2 ? '<rect x="45" y="83" width="230" height="56" rx="4"/>' : '<rect x="45" y="80" width="105" height="105" rx="4"/>';
+    const lines = index === 2 ? [154, 167, 180].map((y) => '<path d="M62 ' + y + ' h193"/>').join("") : [85, 103, 121, 139, 157].map((y) => '<path d="M176 ' + y + ' h105"/>').join("");
+    const graphic = '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" viewBox="0 0 320 220"><rect width="320" height="220" fill="#f5f1ea"/><rect x="26" y="24" width="268" height="173" fill="#fffdf9"/><text x="44" y="55" fill="#253746" font-size="15">' + esc(book.code + " · " + asset.category) + '</text><g fill="' + color + '">' + image + '</g><g stroke="#69747d" stroke-width="3">' + lines + '</g><text x="160" y="211" text-anchor="middle" fill="#596b73" font-size="11">SIMULATED EVIDENCE</text></svg>';
+    return "data:image/svg+xml," + encodeURIComponent(graphic);
+  }
+
+  // public/atlas-data.js
+  var layers = [
+    "研究样本",
+    "出版属性",
+    "书籍整体设计",
+    "视觉编码",
+    "研究发现",
+    "视觉表达机制",
+    "政党形象表达",
+    "设计策略与论文结论"
+  ];
+  var groupFields = [
+    ["audience", "目标受众"],
+    ["theme", "主要主题"],
+    ["genre", "出版体裁"],
+    ["year", "出版年份"],
+    ["medium", "主要图像媒介"],
+    ["version", "版本／对照组"],
+    ["category", "样本分类"]
+  ];
+  function groupBy(items, keyOf) {
+    const groups = /* @__PURE__ */ new Map();
+    for (const item of items) {
+      const key = keyOf(item);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(item);
+    }
+    return groups;
+  }
+  function bookAttribute(book, key) {
+    const profile = book.study?.profile || {};
+    if (key === "audience") return profile.audience || book.readers || "";
+    if (key === "version") return profile.version || book.group || "";
+    return profile[key] || book[key] || "";
+  }
+  function codingMatrix({ books: books2, records: records2, reviewed: reviewed2 }, groupKey, variables, selectedGroups = [], filters = {}) {
+    const allowed = new Set(variables.map((variable) => variable.id));
+    const scope = books2.filter((book) => Object.entries(filters).every(([key, value]) => !value || bookAttribute(book, key) === value));
+    const groups = groupBy(scope, (book) => bookAttribute(book, groupKey) || "未著录");
+    const formal = records2.filter((row) => row.kind === "coding" && row.phase === "正式编码" && allowed.has(row.manual));
+    const groupsInScope = [...groups].filter(([label]) => !selectedGroups.length || selectedGroups.includes(label));
+    return groupsInScope.map(([label, members2]) => {
+      const bookIds = new Set(members2.map((book) => book.id));
+      const series = variables.map((variable) => {
+        const rows = formal.filter((row) => row.manual === variable.id && bookIds.has(row.book));
+        const units = groupBy(rows, (row) => JSON.stringify([row.book, variable.unit === "整书级" ? "" : row.unitLabel.trim()]));
+        const values = /* @__PURE__ */ new Map(), items = [], missing = [];
+        let inapplicable = 0;
+        for (const [key, entries] of units) {
+          const eligible = entries.filter((row) => Object.hasOwn(reviewed2, row.id) && typeof reviewed2[row.id] === "string").map((row) => {
+            const value = reviewed2[row.id];
+            return { row, codes: variable.valueType === "多选" && value !== "不适用" ? [...new Set(value.split(/[,，\n]/).map((v) => v.trim()).filter(Boolean))].sort() : [value] };
+          });
+          const distinct = new Set(eligible.map((item2) => JSON.stringify(item2.codes)));
+          const own = eligible[0];
+          if (!own || distinct.size !== 1) {
+            missing.push({ key, entries, conflict: distinct.size > 1 });
+            continue;
+          }
+          if (own.codes[0] === "不适用") {
+            inapplicable++;
+            continue;
+          }
+          const item = { book: own.row.book, unit: own.row.unitLabel, key, records: eligible.map((x) => x.row.id), codes: own.codes };
+          items.push(item);
+          for (const value of own.codes) {
+            if (!values.has(value)) values.set(value, []);
+            values.get(value).push(item);
+          }
+        }
+        const denominator = variable.unit === "整书级" ? members2.length : units.size;
+        return { variable, values, items, missing, inapplicable, denominator, valid: items.length };
+      });
+      return { label, books: members2, series };
+    });
+  }
+
+  // public/cross-case-data.js
+  var caseDimensions = [
+    ["theme", "主题分类"],
+    ["audience", "目标受众"],
+    ["genre", "出版体裁"],
+    ["color", "色彩", /色彩|色调|配色/],
+    ["type", "字体", /字体|字形|字阶|字号/],
+    ["layout", "版式", /版式|排版|信息层级/],
+    ["subject", "图像内容", /图像内容|题材|画面内容/],
+    ["medium", "图像形式", /摄影|手绘|媒介|插图|图像形式|图像类型/],
+    ["text", "图文关系", /图文|图注/],
+    ["figures", "人物构图与视觉距离", /构图|人物|视角|景别|距离/],
+    ["narrative", "视觉叙事", /叙事|节奏/],
+    ["binding", "装帧形态", /装帧|工艺|材料|纸张/],
+    ["other", "其他编码变量"]
+  ];
+  var codeDimension = (manual) => caseDimensions.find(([, , pattern]) => pattern?.test(manual.name))?.[0] || "other";
+  var normal = (value) => typeof value === "string" ? value.trim() : "";
+  function compareCases({ books: books2, records: records2, reviewed: reviewed2 }, options) {
+    const byId = new Map(records2.map((row) => [row.id, row]));
+    const set = new Set(options.ids);
+    const samples = books2.filter((book) => set.has(book.id) && Object.entries(options.filters || {}).every(([key, value]) => !value || String(bookAttribute(book, key)) === value));
+    const manuals = records2.filter((row) => row.kind === "manual" && (!options.dimension || codeDimension(row) === options.dimension));
+    const versions = new Map(manuals.map((row) => [row.id, row.version]));
+    const sampledIds = new Set(samples.map((book) => book.id));
+    const applicableAssets = records2.filter((row) => row.kind === "asset" && sampledIds.has(row.book) && (!options.part || row.category === options.part)).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const selectedAssets = new Set(applicableAssets.map((row) => row.id));
+    const pictures = groupBy(applicableAssets, (asset) => asset.book);
+    const phase = options.phase || "正式编码";
+    const coding = records2.filter((row) => row.kind === "coding" && row.phase === phase && sampledIds.has(row.book) && versions.has(row.manual) && (!options.part || row.assets?.length && row.assets.every((id) => selectedAssets.has(id))));
+    const reviewedGroups = codingMatrix(
+      {
+        books: samples.map((book) => ({ ...book, crossCaseId: book.id })),
+        records: coding.map((row) => ({ ...row, phase: "正式编码" })),
+        reviewed: Object.fromEntries(coding.filter((row) => row.manualVersion === versions.get(row.manual) && Object.hasOwn(reviewed2, row.id)).map((row) => [row.id, reviewed2[row.id]]))
+      },
+      "crossCaseId",
+      manuals
+    );
+    const report = reviewedGroups.map((g) => {
+      const book = samples.find((row) => row.id === g.label);
+      const assets2 = pictures.get(book.id) || [];
+      const series = g.series.map((row) => {
+        const entries = coding.filter((entry) => entry.book === book.id && entry.manual === row.variable.id);
+        const drafts = entries.filter((entry) => entry.manualVersion === row.variable.version && !Object.hasOwn(reviewed2, entry.id));
+        let status = "未编码";
+        if (entries.length) status = "待复核／冲突";
+        if (row.inapplicable && !row.valid && row.inapplicable === row.denominator) status = "不适用";
+        if (row.valid) status = "已有复核值";
+        if (!entries.length && !assets2.length) status = "未采集";
+        return { ...row, status, entries, drafts };
+      });
+      return { book, assets: assets2, series };
+    });
+    const map = /* @__PURE__ */ new Map();
+    for (const { book, series } of report) for (const row of series) {
+      const pack = (value, ids, state2) => {
+        if (!value || value === "不适用" || options.feature && !value.toLowerCase().includes(options.feature.toLowerCase())) return;
+        const key = JSON.stringify([row.variable.id, value]);
+        if (!map.has(key)) map.set(key, { key, manual: row.variable, value, links: /* @__PURE__ */ new Map() });
+        const node = map.get(key);
+        const existing = node.links.get(book.id) || { book: book.id, confirmed: [], pending: [] };
+        existing[state2].push(...ids);
+        node.links.set(book.id, existing);
+      };
+      for (const [value, items] of row.values) pack(value, items.flatMap((item) => item.records), "confirmed");
+      for (const draft of row.drafts) {
+        const values = row.variable.valueType === "多选" ? normal(draft.value).split(/[,，\n]/) : [draft.value];
+        for (const value of values) pack(normal(value), [draft.id], "pending");
+      }
+    }
+    const features = [...map.values()].map((item) => {
+      const links = [...item.links.values()].map((link) => ({ ...link, confirmed: [...new Set(link.confirmed)], pending: [...new Set(link.pending)] }));
+      const n = links.filter((link) => link.confirmed.length).length;
+      const covered = report.filter((g) => {
+        const row = g.series.find((series) => series.variable.id === item.manual.id);
+        return row.valid > 0 && row.valid === row.denominator - row.inapplicable;
+      });
+      const own = n === 1 && report.length > 1 && covered.length === report.length;
+      const status = n >= 2 ? "已观察共性" : own ? "本次仅一例" : n ? "待比较" : "待验证";
+      return { ...item, links, count: n, covered: covered.length, status };
+    }).sort((a, b) => b.count - a.count || b.links.length - a.links.length || a.manual.name.localeCompare(b.manual.name, "zh-CN") || a.value.localeCompare(b.value, "zh-CN"));
+    return { samples, manuals, report, features, phase, byId };
+  }
+
+  // public/book-study.js
+  var collectionParts = [
+    ["封面", ["封面"]],
+    ["书脊", ["书脊"]],
+    ["封底", ["封底"]],
+    ["扉页", ["扉页"]],
+    ["目录", ["目录"]],
+    ["版权页", ["版权页"]],
+    ["正文版式", ["章首页", "跨页", "内页"]],
+    ["插图", ["插图"]],
+    ["装帧细节", ["环衬", "材料", "装订"]]
+  ];
+  var physicalFields = [
+    ["size", "成品尺寸（宽 × 高 × 厚，mm）"],
+    ["format", "标称开本与宽高比"],
+    ["binding", "装帧形式（平装、精装、线装等）"],
+    ["sewing", "装订方式（锁线、胶订等）"],
+    ["cover", "封面材料"],
+    ["paper", "内文纸张"],
+    ["printing", "印刷方式"],
+    ["foil", "烫金"],
+    ["deboss", "压凹"],
+    ["uv", "UV"],
+    ["diecut", "模切"],
+    ["structure", "书籍结构与特殊设计"]
+  ];
+  var sequenceCategories = collectionParts.find(([label]) => label === "正文版式")[1];
+
+  // public/globe-data.js
+  var globeLayers = [
+    { id: "publication", label: "出版属性", color: "#95c9e7" },
+    { id: "form", label: "视觉形式", color: "#8fdfbd" },
+    { id: "narrative", label: "视觉叙事", color: "#f2c477" },
+    { id: "expression", label: "形象表达", color: "#d0b3e8" }
+  ];
+  function layerFor(manual) {
+    if (/出版体裁|出版定位|主题分类|目标受众|目标读者|版本标签/.test(manual.name)) return "publication";
+    if (/政党形象|形象表达|理想信念|人民立场|组织行动|历史传承/.test(manual.name)) return "expression";
+    if (["text", "figures", "narrative", "subject"].includes(codeDimension(manual)) || /叙事|历史见证|情感表达|人物|行动主体|符号表征/.test(manual.name))
+      return "narrative";
+    return "form";
+  }
+  function globeData(input2, part = "") {
+    const { books: books2, records: records2, reviewed: reviewed2 } = input2;
+    const result = compareCases(input2, { ids: books2.map((b) => b.id), part });
+    const { byId } = result;
+    const bookIds = new Set(books2.map((b) => b.id));
+    const features = /* @__PURE__ */ new Map();
+    function add(layer, variable, field2, value, book, ref) {
+      if (!value || !bookIds.has(book)) return;
+      const id = JSON.stringify([field2, String(value)]);
+      if (!features.has(id)) features.set(id, { id, layer, variable, value: String(value), books: /* @__PURE__ */ new Map() });
+      const links = features.get(id).books;
+      if (!links.has(book)) links.set(book, []);
+      links.get(book).push(ref);
+    }
+    const matchingAssets = (ids) => (ids || []).map((id) => byId.get(id)).filter((a) => a?.kind === "asset" && (!part || a.category === part));
+    const references = (ids) => (ids || []).map((id) => byId.get(id)).filter((r) => r?.kind === "literature");
+    if (!part)
+      for (const book of books2) {
+        for (const [key, label] of groupFields) {
+          add("publication", label, "attr:" + key, bookAttribute(book, key), book.id, {
+            type: "书目著录",
+            note: book.study?.profile?.basis || "",
+            assets: []
+          });
+        }
+        for (const [key, label] of [
+          ["editorial", "编辑定位"],
+          ["task", "叙事任务"]
+        ]) {
+          add(
+            key === "task" ? "narrative" : "publication",
+            label,
+            "profile:" + key,
+            book.study?.profile?.[key],
+            book.id,
+            { type: "书目著录", assets: [] }
+          );
+        }
+      }
+    for (const book of books2)
+      for (const item of book.study?.physical || []) {
+        if (!["实物确认", "文献确认"].includes(item.status)) continue;
+        const assets2 = matchingAssets(item.evidence).filter((a) => a.book === book.id);
+        if (part && !assets2.length) continue;
+        const label = physicalFields.find(([key]) => key === item.key)?.[1] || item.key;
+        add("form", label, "physical:" + item.key, item.value, book.id, {
+          type: item.status,
+          assets: assets2,
+          literature: references(item.evidence)
+        });
+      }
+    for (const book of books2)
+      for (const page of book.study?.sequence || []) {
+        const assets2 = matchingAssets([page.asset]).filter((a) => a.book === book.id);
+        if (assets2.length)
+          add("narrative", "正文取样角色", "sequence:role", page.role, book.id, {
+            type: "取样著录",
+            note: page.alignment,
+            assets: assets2
+          });
+      }
+    for (const feature of result.features) {
+      const layer = layerFor(feature.manual);
+      for (const link of feature.links)
+        for (const [state2, ids] of [
+          ["已复核", link.confirmed],
+          ["待复核", link.pending]
+        ]) {
+          for (const id of ids) {
+            const row = byId.get(id);
+            add(layer, feature.manual.name, feature.manual.id, feature.value, link.book, {
+              type: state2,
+              pending: state2 === "待复核",
+              note: row.basis,
+              locator: row.unitLabel,
+              assets: matchingAssets(row.assets),
+              record: id
+            });
+          }
+        }
+    }
+    const confirmed = records2.filter(
+      (r) => r.status === "已确认" && !r.mergedInto && (r.kind === "atlasNode" && [layers[5], layers[6]].includes(r.layer) || r.kind === "finding" && r.partyEvidence)
+    );
+    for (const node of confirmed) {
+      let follow = function(id) {
+        if (sources.has(id)) return;
+        sources.add(id);
+        const r = byId.get(id);
+        if (!r) return;
+        if (["asset", "book", "literature"].includes(r.kind)) cites.add(r);
+        if (r.kind === "coding" && r.phase === "正式编码" && Object.hasOwn(reviewed2, r.id))
+          (r.assets || []).forEach(follow);
+        if (["finding", "atlasNode"].includes(r.kind) && r.status === "已确认" && !r.mergedInto) {
+          [...r.books || [], ...r.links || [], ...r.evidence || []].forEach(follow);
+        }
+      };
+      const sources = /* @__PURE__ */ new Set();
+      const cites = /* @__PURE__ */ new Set();
+      follow(node.id);
+      const assets2 = [...cites].filter((r) => r.kind === "asset" && (!part || r.category === part));
+      const linkedBooks = new Set(assets2.map((a) => a.book));
+      if (!part) {
+        for (const r of cites) if (r.kind === "book") linkedBooks.add(r.id);
+      }
+      for (const book of linkedBooks)
+        add(
+          node.layer === layers[5] ? "narrative" : "expression",
+          node.layer || "研究发现",
+          node.id,
+          node.title,
+          book,
+          {
+            type: "已确认阐释",
+            note: node.partyEvidence || node.description,
+            record: node.id,
+            assets: assets2.filter((a) => a.book === book),
+            literature: [...cites].filter((r) => r.kind === "literature")
+          }
+        );
+    }
+    return [...features.values()];
+  }
+  function supportedBooks(feature) {
+    return [...feature.books].filter(([, refs]) => refs.some((ref) => !ref.pending)).map(([id]) => id);
+  }
+
+  // public/globe-scene.js
+  var tau = Math.PI * 2;
+  var colors = new Map(globeLayers.map((layer) => [layer.id, layer.color]));
+  function featureLocations(features) {
+    const positions = /* @__PURE__ */ new Map();
+    const groups = globeLayers.map((l) => features.filter((f) => f.layer === l.id));
+    const weights = groups.map((members2) => Math.sqrt(members2.length));
+    const total = weights.reduce((sum, n) => sum + n, 0) || 1;
+    let start = -Math.PI / 2 - Math.PI * weights[0] / total;
+    for (const [group, members2] of groups.entries()) {
+      const sweep = tau * weights[group] / total;
+      members2.forEach((f, i) => {
+        const angle = start + sweep * (i + 0.5) / members2.length;
+        const z = 1.68 * (0.53 - (i * 0.381966 + 0.04) % 1);
+        const radius = Math.sqrt(1 - z * z);
+        positions.set(f.id, { x: radius * Math.cos(angle), y: radius * Math.sin(angle), z });
+      });
+      start += sweep;
+    }
+    return positions;
+  }
+  var GlobeScene = class {
+    constructor(canvas, choose) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext("2d");
+      this.choose = choose;
+      this.turn = 0;
+      this.tilt = 0.06;
+      this.zoom = 1;
+      this.targets = [];
+      this.frame = 0;
+      this.observer = new ResizeObserver(() => this.schedule());
+      this.observer.observe(canvas);
+      canvas.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || this.drag) return;
+        this.drag = {
+          id: e.pointerId,
+          x: e.clientX,
+          y: e.clientY,
+          turn: this.turn,
+          tilt: this.tilt,
+          moved: false
+        };
+        canvas.setPointerCapture(e.pointerId);
+      });
+      canvas.addEventListener("pointermove", (e) => {
+        const drag = this.drag;
+        if (!drag) {
+          canvas.style.cursor = this.hit(e) ? "pointer" : "grab";
+          return;
+        }
+        if (drag.id !== e.pointerId) return;
+        const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+        if (Math.hypot(dx, dy) > 4) drag.moved = true;
+        if (drag.moved) {
+          this.turn = drag.turn + dx * 8e-3;
+          this.tilt = drag.tilt - dy * 8e-3;
+          this.schedule();
+        }
+      });
+      canvas.addEventListener("pointerup", (e) => {
+        if (this.drag?.id !== e.pointerId) return;
+        const pick = !this.drag.moved && this.hit(e);
+        this.drag = null;
+        if (pick) this.choose(pick.kind, pick.id);
+      });
+      canvas.addEventListener("lostpointercapture", () => {
+        this.drag = null;
+      });
+      canvas.addEventListener(
+        "wheel",
+        (e) => {
+          e.preventDefault();
+          this.scale(Math.exp(-e.deltaY * 15e-4));
+        },
+        { passive: false }
+      );
+      canvas.addEventListener("keydown", (e) => {
+        switch (e.key) {
+          case "ArrowLeft":
+            this.turn -= 0.15;
+            break;
+          case "ArrowRight":
+            this.turn += 0.15;
+            break;
+          case "ArrowUp":
+            this.tilt += 0.15;
+            break;
+          case "ArrowDown":
+            this.tilt -= 0.15;
+            break;
+          case "+":
+          case "=":
+            this.scale(1.12);
+            break;
+          case "-":
+            this.scale(1 / 1.12);
+            break;
+          case "Home":
+            this.reset();
+            break;
+          default:
+            return;
+        }
+        e.preventDefault();
+        this.schedule();
+      });
+    }
+    scale(factor) {
+      this.zoom = Math.max(0.65, Math.min(1.9, this.zoom * factor));
+      this.schedule();
+    }
+    reset() {
+      this.turn = 0;
+      this.tilt = 0.06;
+      this.zoom = 1;
+      this.schedule();
+    }
+    set(data) {
+      this.data = data;
+      this.schedule();
+    }
+    schedule() {
+      if (!this.frame)
+        this.frame = requestAnimationFrame(() => {
+          this.frame = 0;
+          this.draw();
+        });
+    }
+    hit(event) {
+      const rect = this.canvas.getBoundingClientRect(), x = event.clientX - rect.left, y = event.clientY - rect.top;
+      for (let i = this.targets.length - 1; i >= 0; i--) {
+        const t = this.targets[i];
+        if (Math.hypot(x - t.x, y - t.y) <= t.r || t.box && x >= t.box.x && x <= t.box.x + t.box.w && y >= t.box.y && y <= t.box.y + t.box.h) return t;
+      }
+    }
+    draw() {
+      if (!this.data || !this.ctx) return;
+      const { canvas, ctx: c } = this, w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      const dpr = Math.min(devicePixelRatio || 1, 2);
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.clearRect(0, 0, w, h);
+      const cx = w / 2, cy = h * 0.5, r = Math.min(w * 0.355, h * 0.405) * this.zoom;
+      const ct = Math.cos(this.turn), st = Math.sin(this.turn), cp = Math.cos(this.tilt), sp = Math.sin(this.tilt);
+      const project2 = (p) => {
+        const x = p.x * ct + p.z * st, z = p.z * ct - p.x * st;
+        return { x: cx + r * x, y: cy + r * (p.y * cp - z * sp), z: p.y * sp + z * cp };
+      };
+      function circle(x, y, radius, color, fill = false) {
+        c.beginPath();
+        c.arc(x, y, radius, 0, tau);
+        if (fill) {
+          c.fillStyle = color;
+          c.fill();
+        } else {
+          c.strokeStyle = color;
+          c.stroke();
+        }
+      }
+      const glow = c.createRadialGradient(cx, cy, r * 0.25, cx, cy, r * 1.21);
+      glow.addColorStop(0, "#66bc9e19");
+      glow.addColorStop(0.81, "#62b59d12");
+      glow.addColorStop(1, "#62b59d00");
+      circle(cx, cy, r * 1.21, glow, true);
+      const sphere = c.createRadialGradient(cx - r * 0.38, cy - r * 0.4, r * 0.06, cx, cy, r);
+      sphere.addColorStop(0, "#2b5351");
+      sphere.addColorStop(0.72, "#1b4140");
+      sphere.addColorStop(1, "#193a38");
+      circle(cx, cy, r, sphere, true);
+      c.lineWidth = 0.75;
+      function mesh(point) {
+        c.beginPath();
+        let prev = null;
+        for (let t = 0; t <= 84; t++) {
+          const p = project2(point(t * tau / 84));
+          if (!prev || p.z < 0 || prev.z < 0) c.moveTo(p.x, p.y);
+          else c.lineTo(p.x, p.y);
+          prev = p;
+        }
+        c.strokeStyle = "#96ccaf43";
+        c.stroke();
+      }
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 12;
+        mesh((b) => ({ x: Math.cos(b) * Math.sin(a), y: Math.sin(b), z: Math.cos(b) * Math.cos(a) }));
+      }
+      for (let i = -4; i <= 4; i++) {
+        const a = i * Math.PI / 10;
+        mesh((b) => ({ x: Math.cos(a) * Math.sin(b), y: Math.sin(a), z: Math.cos(a) * Math.cos(b) }));
+      }
+      circle(cx, cy, r, "#a5d1ba9c");
+      const { features, books: books2, locations: locations2, active, selection } = this.data;
+      const points = features.map((f) => ({
+        ...project2(locations2.get(f.id)),
+        id: f.id,
+        kind: "feature",
+        name: f.value,
+        color: colors.get(f.layer),
+        links: f.members
+      }));
+      const hubs = new Map(
+        books2.map((b, i) => {
+          const a = i * tau / books2.length + 0.16, spread = books2.length === 1 ? 0 : books2.length > 7 ? 0.46 : 0.34;
+          return [
+            b.id,
+            {
+              ...project2({ x: Math.cos(a) * spread, y: Math.sin(a) * spread, z: 0.14 * Math.sin(a * 2) }),
+              id: b.id,
+              kind: "book",
+              name: b.title,
+              color: "#eee2b8"
+            }
+          ];
+        })
+      );
+      for (const p of points)
+        for (const id of p.links) {
+          const hub = hubs.get(id);
+          if (!hub) continue;
+          const focused = p.id === active;
+          if (points.length > 70 && !focused && !selection.length) continue;
+          c.lineWidth = focused ? 1.8 : 0.7;
+          c.strokeStyle = p.color + (focused ? "ce" : p.z < 0 ? "23" : "55");
+          c.beginPath();
+          c.moveTo(hub.x, hub.y);
+          c.quadraticCurveTo(
+            (p.x + hub.x) * 0.5 + (hub.y - p.y) * 0.12,
+            (p.y + hub.y) * 0.5 + (p.x - hub.x) * 0.12,
+            p.x,
+            p.y
+          );
+          c.stroke();
+        }
+      const ordered = [...points, ...hubs.values()].sort((a, b) => a.z - b.z);
+      this.targets = [];
+      for (const p of ordered) {
+        const book = p.kind === "book", selected = p.id === active;
+        const size = book ? 5.5 : selected ? 6 : 4.1;
+        c.lineWidth = selected ? 1.5 : 1;
+        if (book) {
+          c.save();
+          c.translate(p.x, p.y);
+          c.rotate(Math.PI / 4);
+          c.fillStyle = p.color;
+          c.fillRect(-4, -4, 8, 8);
+          c.restore();
+        } else {
+          circle(p.x, p.y, size, p.color + (p.z < -0.15 && !selected ? "9a" : "ff"), true);
+        }
+        if (selection.length === 2 && p.links?.length === 2) circle(p.x, p.y, size + 4, p.color);
+        else if (selected && selection.length < 2) circle(p.x, p.y, size + 4, p.color);
+        this.targets.push({ ...p, r: Math.max(9, size + 3) });
+      }
+      const taken = [];
+      const labelOrder = [...this.targets].sort(
+        (a, b) => Number(b.id === active) - Number(a.id === active) || Number(b.kind === "book") - Number(a.kind === "book") || b.z - a.z
+      );
+      for (const p of labelOrder) {
+        const selected = p.id === active, book = p.kind === "book";
+        if (!selected && p.z < -0.35 && !book) continue;
+        const text = [...p.name].length > 10 ? [...p.name].slice(0, 9).join("") + "…" : p.name;
+        c.font = (selected ? "600 " : "") + '12px "Microsoft YaHei",system-ui,sans-serif';
+        const width = c.measureText(text).width + 12, height = 20;
+        const candidates = [
+          [9, -10],
+          [-width - 9, -10],
+          [-width / 2, 8],
+          [-width / 2, -29]
+        ];
+        for (const [dx, dy] of candidates) {
+          const x = p.x + dx, y = p.y + dy;
+          if (x < 3 || x + width > w - 3 || y < 2 || y + height > h - 2 || taken.some(
+            (b) => x < b.x + b.w + 2 && x + width + 2 > b.x && y < b.y + b.h + 2 && y + height + 2 > b.y
+          ))
+            continue;
+          p.box = { x, y, w: width, h: height };
+          taken.push(p.box);
+          c.fillStyle = selected ? "#c5ead4" : book ? "#223632ed" : "#153331e8";
+          c.beginPath();
+          if (c.roundRect) c.roundRect(x, y, width, height, 4);
+          else c.rect(x, y, width, height);
+          c.fill();
+          c.fillStyle = selected ? "#133a30" : book ? "#f1e6c3" : "#ddeee3";
+          c.fillText(text, x + 6, y + 14);
+          break;
+        }
+      }
+    }
+  };
+
+  // public/globe.js
+  var $ = (id) => document.getElementById(id);
+  var query = new URLSearchParams(location.search);
+  var offline = document.body.hasAttribute("data-offline") || location.protocol === "file:";
+  var state = { source: "", selected: [], layer: "", part: "", active: "", search: "" };
+  var project = null;
+  var projectError = "";
+  var input;
+  var featureSet = [];
+  var locations = /* @__PURE__ */ new Map();
+  var bookMap;
+  var assets;
+  var visible = [];
+  var scene = new GlobeScene(
+    $("globe"),
+    (kind, id) => kind === "book" ? toggleBook(id) : selectFeature(id)
+  );
+  var layerById = new Map(globeLayers.map((layer) => [layer.id, layer]));
+  var dot = (color) => '<i class="dot" style="--dot:' + color + '" aria-hidden="true"></i>';
+  var pressed = (value) => ' aria-pressed="' + Boolean(value) + '"';
+  var normalized = (s) => s.trim().toLocaleLowerCase();
+  var api = () => "/api/projects/" + encodeURIComponent(project.project.id);
+  var imageURL = (a, thumb = false) => state.source === "demo" ? demoImage(a) : api() + "/record/" + encodeURIComponent(a.id) + "/file" + (thumb ? "?thumb" : "");
+  async function read(url) {
+    const r = await fetch(url, { signal: AbortSignal.timeout(8e3) });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "无法读取项目");
+    return data;
+  }
+  function setSource(source, writeURL = true) {
+    state.source = source;
+    document.querySelectorAll("[data-source]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.source === source));
+    if (writeURL && !offline) {
+      const url = new URL(location);
+      url.searchParams.set("source", source);
+      if (project) url.searchParams.set("project", project.project.id);
+      history.replaceState(null, "", url);
+    }
+    if (source === "project" && projectError) {
+      $("workspace").hidden = true;
+      $("status").hidden = false;
+      $("project-name").textContent = "出版属性、视觉形式、视觉叙事与形象表达";
+      $("status").innerHTML = esc(projectError) + '　<button data-source="project">重新读取</button> <button data-source="demo">查看模拟图谱</button>';
+      return;
+    }
+    input = source === "demo" ? demoCaseData : {
+      books: project?.records.filter((r) => r.kind === "book") || [],
+      records: project?.records || [],
+      reviewed: project?.reviewedValues || {}
+    };
+    bookMap = new Map(input.books.map((b) => [b.id, b]));
+    assets = new Map(input.records.filter((r) => r.kind === "asset").map((a) => [a.id, a]));
+    Object.assign(state, { selected: [], layer: "", part: "", active: "", search: "" });
+    $("search").value = "";
+    const parts2 = [...new Set([...assets.values()].map((a) => a.category).filter(Boolean))];
+    $("part").innerHTML = '<option value="">整本书 · 全部部位</option>' + parts2.map((p) => "<option>" + esc(p) + "</option>").join("");
+    const features = globeData(input);
+    locations = featureLocations(features);
+    featureSet = features;
+    $("status").hidden = true;
+    $("workspace").hidden = false;
+    $("project-name").textContent = source === "demo" ? "模拟演示 · 三本样例书的出版属性与跨页编码" : [
+      project?.project.title || "当前项目",
+      project?.project.target ? "计划 " + project.project.target + " 本" : "",
+      input.books.length + " 本已入库"
+    ].filter(Boolean).join(" · ");
+    $("source-label").textContent = source === "demo" ? "模拟数据" : "项目数据";
+    scene.reset();
+    render();
+  }
+  function members(f) {
+    return supportedBooks(f).filter((id) => !state.selected.length || state.selected.includes(id));
+  }
+  function featureTag(f) {
+    if (state.selected.length !== 2) return "";
+    return f.members.length === 2 ? "共有" : f.members[0] === state.selected[0] ? "A" : "B";
+  }
+  function toggleBook(id) {
+    if (!bookMap.has(id)) return;
+    if (state.selected.includes(id)) state.selected = state.selected.filter((book) => book !== id);
+    else if (state.selected.length < 2) state.selected.push(id);
+    render();
+  }
+  function selectFeature(id) {
+    if (!visible.some((f) => f.id === id)) return;
+    state.active = id;
+    render();
+    if (matchMedia("(max-width:840px)").matches)
+      document.querySelector(".details").scrollIntoView({ block: "start" });
+  }
+  function renderBooks() {
+    $("book-count").textContent = input.books.length;
+    $("book-list").innerHTML = '<button class="book" data-all-books' + pressed(!state.selected.length) + '><span class="book-mark">∗</span>全部样本</button>' + input.books.map((b, i) => {
+      const index = state.selected.indexOf(b.id);
+      return '<button class="book" data-book="' + esc(b.id) + '"' + pressed(index >= 0) + (index < 0 && state.selected.length === 2 ? " disabled" : "") + '><span class="book-mark">' + (index < 0 ? String(i + 1).padStart(2, "0") : ["A", "B"][index]) + "</span>" + esc(b.title) + "</button>";
+    }).join("");
+  }
+  function renderIndex() {
+    const term = normalized(state.search);
+    const listed = visible.filter((f) => normalized(f.value + " " + f.variable).includes(term));
+    $("feature-count").textContent = listed.length;
+    $("index").innerHTML = globeLayers.map((layer) => {
+      const rows = listed.filter((f) => f.layer === layer.id);
+      if (!rows.length) return "";
+      return '<div class="index-group"><h3>' + layer.label + '</h3><div class="chips">' + rows.map((f) => {
+        const tag = featureTag(f);
+        return '<button class="chip" data-feature="' + esc(f.id) + '" title="' + esc(f.variable) + '"' + pressed(f.id === state.active) + ">" + dot(/^#[a-f\d]{6}$/i.test(f.value) ? f.value : layer.color) + esc(f.value) + (tag ? '<span class="match">' + tag + "</span>" : "") + "</button>";
+      }).join("") + "</div></div>";
+    }).join("") || '<p class="no-data">' + (term ? "没有匹配的特征。" : "当前范围暂无可展示特征。") + "</p>";
+  }
+  function evidenceRow(bookId, refs) {
+    const b = bookMap.get(bookId);
+    return '<article class="evidence"><h4>' + esc(b.title) + "</h4>" + refs.map((ref) => {
+      const media = ref.assets.map(
+        (a) => '<button class="plate-button" data-asset="' + esc(a.id) + '"><img alt="" src="' + esc(imageURL(a, true)) + '"><span>' + esc([a.category, a.page || a.filename].filter(Boolean).join(" · ")) + " ↗</span></button>"
+      ).join("");
+      const sources = (ref.literature || []).map((r) => {
+        const title = esc(r.title || r.filename || "引用文献");
+        return '<p class="ref-note">文献 · ' + (r.file ? '<a href="' + api() + "/record/" + encodeURIComponent(r.id) + '/file" target="_blank" rel="noopener">' + title + "</a>" : title) + "</p>";
+      }).join("");
+      return '<div class="ref-note"><span class="state' + (ref.pending ? " pending" : "") + '">' + esc(ref.type) + "</span> " + esc(ref.locator || "") + "</div>" + (ref.note ? '<p class="ref-note">' + esc(ref.note) + "</p>" : "") + media + sources + (ref.type === "书目著录" && state.source === "project" ? '<p class="ref-note">' + esc([b.publisher, b.year, b.isbn].filter(Boolean).join(" · ")) + "</p>" : "");
+    }).join("") + "</article>";
+  }
+  function renderDetail() {
+    const f = visible.find((f2) => f2.id === state.active);
+    if (!f) {
+      $("detail").innerHTML = '<p class="no-data">' + (!input.books.length ? "当前项目尚未录入样本。可在样本书架导入书目，或切换到模拟演示。" : "此范围暂无可展示的著录、复核编码或确认阐释。") + "</p>";
+      return;
+    }
+    const layer = layerById.get(f.layer);
+    const rows = [...f.books].filter(([id]) => !state.selected.length || state.selected.includes(id));
+    const refAssets = new Set(
+      rows.flatMap(([, refs]) => refs.filter((r) => !r.pending).flatMap((r) => r.assets.map((a) => a.id)))
+    );
+    $("detail").innerHTML = '<p class="tag">' + dot(layer.color) + esc(layer.label) + " / " + esc(f.variable) + '</p><h3 class="detail-title">' + esc(f.value) + '</h3><p class="meta">关联 ' + f.members.length + " 本书 · " + refAssets.size + " 张图版" + (featureTag(f) ? " · " + esc(featureTag(f)) : "") + "</p>" + rows.map(([id, refs]) => evidenceRow(id, refs)).join("");
+  }
+  function render() {
+    const focus = document.activeElement;
+    const key = ["book", "allBooks", "layer", "feature"].find((k) => Object.hasOwn(focus?.dataset || {}, k));
+    const supported = featureSet.map((f) => ({ ...f, members: members(f) })).filter((f) => f.members.length);
+    visible = supported.filter((f) => !state.layer || state.layer === f.layer);
+    if (!visible.some((f) => f.id === state.active)) {
+      const first = visible.find((f) => f.layer === "form" && f.members.length > 1) || visible.find((f) => f.layer === "form") || visible[0];
+      state.active = first?.id || "";
+    }
+    renderBooks();
+    $("layers").innerHTML = [{ id: "", label: "全部层级", color: "#739286" }, ...globeLayers].map(
+      (l) => '<button class="layer" data-layer="' + l.id + '"' + pressed(state.layer === l.id) + ">" + dot(l.color) + l.label + "<small>" + (l.id ? supported.filter((f) => f.layer === l.id).length : supported.length) + "</small></button>"
+    ).join("");
+    const scopeBooks = state.selected.length ? state.selected.map((id) => bookMap.get(id)) : input.books;
+    $("empty-map").hidden = visible.length > 0;
+    $("empty-map").innerHTML = !input.books.length ? '当前项目还没有样本。<button type="button" data-source="demo">查看模拟图谱</button>' : "此范围暂无特征。可切换研究层级或书籍部位。";
+    $("map-summary").textContent = scopeBooks.length + " 本样本  /  " + visible.length + " 项特征" + (state.selected.length === 2 ? "  ·  双圈为共有特征" : "");
+    scene.set({
+      features: visible,
+      books: scopeBooks,
+      locations,
+      active: state.active,
+      selection: state.selected
+    });
+    renderDetail();
+    renderIndex();
+    if (key)
+      [...document.querySelectorAll(".book,.layer,.chip")].find((b) => b.dataset[key] === focus.dataset[key])?.focus({ preventScroll: true });
+  }
+  function openPlate(id) {
+    const a = assets.get(id);
+    if (!a) return;
+    const title = [bookMap.get(a.book)?.title, a.category, a.page].filter(Boolean).join(" · ");
+    $("viewer-title").textContent = title;
+    $("plate").alt = title;
+    $("viewer-caption").textContent = state.source === "demo" ? "模拟图版，仅用于演示。" : a.note || a.filename;
+    $("plate").src = imageURL(a);
+    $("viewer").showModal();
+  }
+  $("plate").addEventListener("error", () => {
+    $("viewer-caption").textContent = "图版读取失败，请检查原始文件。";
+  });
+  $("viewer").addEventListener("click", (e) => {
+    if (e.target === $("viewer")) $("viewer").close();
+  });
+  $("close-viewer").addEventListener("click", () => $("viewer").close());
+  document.addEventListener("click", (e) => {
+    const button2 = e.target.closest("button");
+    if (!button2) return;
+    const d = button2.dataset;
+    if (d.source) openSource(d.source);
+    else if (d.book) toggleBook(d.book);
+    else if (Object.hasOwn(d, "allBooks")) {
+      state.selected = [];
+      render();
+    } else if (Object.hasOwn(d, "layer")) {
+      state.layer = d.layer;
+      render();
+    } else if (d.feature) selectFeature(d.feature);
+    else if (d.asset) openPlate(d.asset);
+    else if (button2.id === "reset") scene.reset();
+    else if (button2.id === "zoom-in") scene.scale(1.15);
+    else if (button2.id === "zoom-out") scene.scale(1 / 1.15);
+  });
+  $("part").addEventListener("change", (e) => {
+    state.part = e.target.value;
+    featureSet = globeData(input, state.part);
+    for (const [id, p] of featureLocations(featureSet)) if (!locations.has(id)) locations.set(id, p);
+    render();
+  });
+  $("search").addEventListener("input", (e) => {
+    state.search = e.target.value;
+    renderIndex();
+  });
+  var openRequest = 0;
+  async function openSource(source, writeURL = true) {
+    const request = ++openRequest;
+    if (source === "demo" || offline) {
+      setSource("demo", writeURL);
+      return;
+    }
+    if (!project) {
+      $("status").hidden = false;
+      $("status").textContent = "正在读取研究项目…";
+      try {
+        let id = query.get("project");
+        if (!id) {
+          try {
+            id = localStorage.getItem("scholarspace:project");
+          } catch {
+          }
+        }
+        if (!id) id = (await read("/api/projects"))[0]?.id;
+        const data = id ? await read("/api/projects/" + encodeURIComponent(id)) : null;
+        if (request !== openRequest) return;
+        project = data;
+        projectError = "";
+      } catch (error) {
+        if (request !== openRequest) return;
+        projectError = "项目读取失败：" + error.message;
+      }
+    }
+    const hasData = project?.records.some((r) => r.kind === "book");
+    setSource(source === "project" || hasData || projectError ? "project" : "demo", writeURL);
+  }
+  openSource(query.get("source"), false);
+})();
+</script>
+</body>
+</html>
