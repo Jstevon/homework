@@ -1,6 +1,7 @@
 import { GlobeScene } from './globe-scene.js';
 import { sections } from './cover-study-catalog.js';
 import { books, band, percent, coverCSV } from './cover-study-data.js';
+import { startCoverCohort } from './cover-cohort-view.js';
 
 const $ = id => document.getElementById(id);
 const byId = new Map(books.map(book => [book.id, book]));
@@ -24,7 +25,8 @@ const questions = {
   people: {
     label: '人物怎样出现？', title: '封面上可辨的人物',
     values: [['行进队列', '人物排成行进队列'], ['群像与剪影', '群像与剪影'],
-      ['边角小图标', '人物仅见于边角图标'], ['未辨见人物', '封面未辨见人物']],
+      ['边角小图标', '人物仅见于边角图标'], ['未辨见人物', '封面未辨见人物'],
+      ['人物场景','人物场景'], ['肖像特写','肖像特写'], ['人物待核','人物待核']],
     value: book => book.people, note: 'peopleNote', metric: book => book.people,
     unit: '人物呈现方式 · AI 初标', defaults: ['b1', 'b2'], layer: 'narrative'
   }
@@ -40,7 +42,7 @@ const name = book => '《' + (book.short || book.title) + '》';
 
 function groupsFor(q) {
   return q.values.map(([id, label, color], index) => ({
-    id, label, value: label, color: color || hues[index], layer: q.layer,
+    id, label, value: label, color: color || hues[index % hues.length], layer: q.layer,
     members: books.filter(book => q.value(book) === id).map(book => book.id)
   }));
 }
@@ -65,6 +67,11 @@ function layout(groups) {
 
 function setQuestion(key) {
   state.question = key;
+  const multi = key === 'cohort';
+  $('cohort-view').hidden = !multi;
+  $('single-view').hidden = multi;
+  document.querySelectorAll('[data-question]').forEach(el => el.setAttribute('aria-pressed', el.dataset.question === key));
+  if (multi) return;
   state.group = null;
   state.pair = [...questions[key].defaults];
   scene.reset();
@@ -166,11 +173,11 @@ function exportData() {
   const url = URL.createObjectURL(new Blob([coverCSV()], {type:'text/csv;charset=utf-8'}));
   const link = document.createElement('a');
   link.href = url;
-  link.download = '长征图书封面比较-8本.csv';
+  link.download = '长征图书封面比较-' + books.length + '本.csv';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-$('questions').innerHTML = Object.entries(questions).map(([key,q]) => '<button data-question="' + key + '">' + q.label + '</button>').join('');
+$('questions').innerHTML = '<button data-question="cohort">按阈值查多项特征</button>' + Object.entries(questions).map(([key,q]) => '<button data-question="' + key + '">' + q.label + '</button>').join('');
 $('questions').onclick = e => { const el = e.target.closest('[data-question]'); if (el) setQuestion(el.dataset.question); };
 $('groups').onchange = e => {
   const {filter} = e.target.dataset;
@@ -198,4 +205,5 @@ $('reset').onclick = () => scene.reset();
 $('csv').onclick = exportData;
 $('status').hidden = true;
 $('results').hidden = false;
-setQuestion('red');
+startCoverCohort();
+setQuestion('cohort');

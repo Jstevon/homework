@@ -244,6 +244,7 @@ export class GlobeScene {
         if (points.length > 70 && !focused && !selection.length) continue;
         c.lineWidth = focused || comparing ? 2 : 0.7;
         c.strokeStyle = p.color + (focused || comparing ? 'ed' : this.data.comparisonBooks ? '86' : p.z < 0 ? '23' : '55');
+        if (this.data.focusEdges && active && !focused && !comparing) c.strokeStyle = p.color + '21';
         c.beginPath();
         c.moveTo(hub.x, hub.y);
         c.quadraticCurveTo(

@@ -1,5 +1,5 @@
 // node scripts/measure-cover-study.mjs [directory of bookN.jpg source images]
-// Without a directory, fetch the eight cover URLs listed by the library.
+// Without a directory, fetch the cover originals listed in the catalog.
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -26,13 +26,30 @@ for (const book of catalog) {
     bytes = Buffer.from(await response.arrayBuffer());
   }
   const { data, info } = await sharp(bytes).toColourspace('srgb').removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  let red = 0;
+  let red = 0, bright = 0, dark = 0;
+  const families = new Map();
   for (let i = 0; i < data.length; i += info.channels) {
-    if (redPixel(data[i], data[i+1], data[i+2])) red++;
+    const [r,g,b] = data.subarray(i,i+3);
+    if (redPixel(r,g,b)) red++;
+    const max = Math.max(r,g,b), delta = max - Math.min(r,g,b);
+    const v = max / 255;
+    if (v >= 0.8) bright++;
+    if (v <= 0.35) dark++;
+    let family;
+    if (v <= 0.18) family = '黑';
+    else if (delta/max < 0.18) family = v >= 0.85 ? '白及近白' : '灰';
+    else {
+      const sector = max === r ? (g-b)/delta : max === g ? (b-r)/delta+2 : (r-g)/delta+4;
+      const h = (60*sector+360)%360;
+      family = h < 20 || h >= 345 ? '红' : h < 48 ? '橙及棕' : h < 70 ? '黄' :
+        h < 165 ? '绿' : h < 200 ? '青' : h < 260 ? '蓝' : h < 305 ? '紫' : '品红';
+    }
+    families.set(family, (families.get(family) || 0) + 1);
   }
   const { palette } = await colors(bytes);
   plates[book.id] = {
-    width: info.width, height: info.height, red, pixels: info.width * info.height,
+    width: info.width, height: info.height, red, bright, dark, pixels: info.width * info.height,
+    families: [...families].sort((a,b) => b[1]-a[1]).slice(0,2),
     palette: palette.slice(0, 3), sha256: createHash('sha256').update(bytes).digest('hex'),
     src: 'data:image/jpeg;base64,' + bytes.toString('base64'),
   };
