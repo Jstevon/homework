@@ -1,42 +1,68 @@
-import { GlobeScene, featureLocations } from './globe-scene.js';
+import { GlobeScene } from './globe-scene.js';
 import { sections } from './cover-study-catalog.js';
 import { books, band, percent, coverCSV } from './cover-study-data.js';
 
-const byId = new Map(books.map(book => [book.id, book]));
 const $ = id => document.getElementById(id);
+const byId = new Map(books.map(book => [book.id, book]));
 const questions = {
   red: {
-    label: '红色占了多少？', values: ['至少一半', '一成至不足一半', '不足一成'],
-    value: band, note: 'colorNote', metric: b => percent(b), unit: '红色像素占封面面积',
-    defaults: ['b9', 'b6'], layer: 'form',
-    headline: counts => books.length + ' 本中，只有 ' + counts[0] + ' 本封面的红色达到一半',
-    explanation: '同样用红，《长征亲历记》把红色铺作底色，《红军长征记》只在竖排书名上点红。比较面积时，还要看红色落在哪里。'
+    label: '红色占了多少？', title: '红色占整张封面的面积',
+    values: [
+      ['至少一半', '红色占封面 ≥ 50%', '#ff9b89'],
+      ['一成至不足一半', '红色占封面 10% 至不足 50%', '#e9b69c'],
+      ['不足一成', '红色占封面 < 10%', '#e9dace']
+    ],
+    value: band, note: 'colorNote', metric: percent, unit: '红色占整张封面的面积',
+    defaults: ['b9', 'b6'], layer: 'form'
   },
   title: {
-    label: '书名怎么排？', values: ['横排', '竖排'], value: b => b.direction,
-    note: 'typeNote', metric: b => b.direction, unit: '主书名阅读方向 · AI 初标',
-    defaults: ['b5', 'b9'], layer: 'form',
-    headline: counts => '主书名横排 ' + counts[0] + ' 本、竖排 ' + counts[1] + ' 本',
-    explanation: '《长征：1934—1936》把年份夹在上下两个红字之间；《长征亲历记》把金黄色书名分成两行。同样突出“长征”，阅读顺序不同。'
+    label: '书名怎么排？', title: '主书名的阅读方向',
+    values: [['横排', '主书名横排'], ['竖排', '主书名竖排']],
+    value: book => book.direction, note: 'typeNote', metric: book => book.direction,
+    unit: '主书名阅读方向 · AI 初标', defaults: ['b5', 'b9'], layer: 'form'
   },
   people: {
-    label: '人物怎样出现？', values: ['行进队列', '群像与剪影', '边角小图标', '未辨见人物'],
-    value: b => b.people, note: 'peopleNote', metric: b => b.people, unit: '人物呈现方式 · AI 初标',
-    defaults: ['b1', 'b2'], layer: 'narrative',
-    headline: counts => '有 ' + counts[0] + ' 本用行进队列表现集体行动，封面用色却相差很大',
-    explanation: '《精神与理想》的队伍沿红色山坡向上延伸，《读懂长征》把队伍缩小在雪地中。可以循着“行进队列”这条共同特征比较两种场景。'
+    label: '人物怎样出现？', title: '封面上可辨的人物',
+    values: [['行进队列', '人物排成行进队列'], ['群像与剪影', '群像与剪影'],
+      ['边角小图标', '人物仅见于边角图标'], ['未辨见人物', '封面未辨见人物']],
+    value: book => book.people, note: 'peopleNote', metric: book => book.people,
+    unit: '人物呈现方式 · AI 初标', defaults: ['b1', 'b2'], layer: 'narrative'
   }
 };
 const hues = ['#f6c277', '#a6d4ef', '#98dfb3', '#dbbff7'];
-const state = { question: 'red', group: null, pair: [] };
+const state = {
+  question: 'red', group: null, pair: [],
+  hidden: { red: new Set(['一成至不足一半']), title: new Set(), people: new Set() }
+};
 const scene = new GlobeScene($('globe'), (kind, id) => kind === 'book' ? chooseBook(id) : chooseGroup(id));
 const escape = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+const name = book => '《' + (book.short || book.title) + '》';
+
 function groupsFor(q) {
-  return q.values.map((value, i) => ({
-    id: value, value, layer: q.layer, color: hues[i],
-    members: books.filter(b => q.value(b) === value).map(b => b.id)
+  return q.values.map(([id, label, color], index) => ({
+    id, label, value: label, color: color || hues[index], layer: q.layer,
+    members: books.filter(book => q.value(book) === id).map(book => book.id)
   }));
 }
+
+// Keep each book near its feature. Hiding a different group preserves these positions.
+function layout(groups) {
+  const locations = new Map(), bookLocations = new Map();
+  const step = 2 * Math.PI / groups.length;
+  const position = (angle, radius) => ({
+    x: Math.cos(angle) * radius, y: Math.sin(angle) * radius, z: Math.sqrt(1 - radius * radius)
+  });
+  groups.forEach((group, i) => {
+    const angle = -Math.PI / 2 - step / 2 + i * step;
+    locations.set(group.id, position(angle, 0.54));
+    group.members.forEach((id, index) => {
+      const offset = ((index + 0.5) / group.members.length - 0.5) * step * 0.86;
+      bookLocations.set(id, position(angle + offset, 0.9));
+    });
+  });
+  return {locations, bookLocations};
+}
+
 function setQuestion(key) {
   state.question = key;
   state.group = null;
@@ -46,11 +72,13 @@ function setQuestion(key) {
 }
 function chooseGroup(id) {
   const q = questions[state.question];
-  if (state.group === id) return setQuestion(state.question);
-  const members = books.filter(b => q.value(b) === id).map(b => b.id);
-  if (!members.length) return;
-  state.group = id;
-  state.pair = [members[0], members[1] || q.defaults.find(key => key !== members[0])];
+  if (!id || id === state.group) {
+    state.group = null;
+  } else {
+    state.group = id;
+    const group = books.filter(b => q.value(b) === id).map(b => b.id);
+    state.pair = [...group, ...state.pair];
+  }
   render();
 }
 function chooseBook(id, slot = 0) {
@@ -59,39 +87,81 @@ function chooseBook(id, slot = 0) {
   state.group = questions[state.question].value(byId.get(id));
   render();
 }
-function card(b, slot, q) {
-  const word = slot === 0 ? '左' : '右';
-  const options = books.map(book => '<option value="' + book.id + '"' + (book.id === b.id ? ' selected' : '') + '>' + escape(book.title) + '</option>').join('');
-  const samples = b.palette.map(s => '<i style="background:' + s.hex + '" title="' + s.hex + ' · ' + (100*s.share).toFixed(1) + '%"></i>').join('');
-  return '<article class="case"><select aria-label="选择' + word + '侧对读书籍" data-slot="' + slot + '">' + options + '</select>' +
-    '<div class="plate"><img src="' + b.src + '" width="' + b.width + '" height="' + b.height + '" alt="' + escape(b.title) + '，书展封面"></div>' +
-    '<p class="caption">' + escape(b.press) + ' · ' + b.year + '<br>' + escape(b.author) + '</p>' +
-    '<div class="metric">' + escape(q.metric(b)) + '</div><p class="caption">' + q.unit + '</p>' +
-    '<p class="note">' + escape(b[q.note]) + '</p><div class="swatches" aria-label="三个最高频色样">' + samples + '</div>' +
-    '<a target="_blank" rel="noopener" href="' + b.url + '">查看书展原图 ↗</a></article>';
+
+function describe(q, pair) {
+  if (!pair.length) return ['当前没有可见的封面', '勾选想看的特征，或点击“显示全部特征”恢复本题的所有书。'];
+  const [a,b] = pair;
+  if (!b) return [name(a) + '是当前可见的唯一一本书', a[q.note]];
+  const names = [name(a), name(b)];
+  if (state.question === 'red') {
+    const gap = (100 * Math.abs(a.red/a.pixels - b.red/b.pixels)).toFixed(1);
+    const headline = pair.some(book => book.id === 'b9') && pair.some(book => book.id === 'b6')
+      ? '一本用红色铺底，一本用红色写书名'
+      : '这两张封面的红色面积占比相差 ' + gap + ' 个百分点';
+    return [headline, names[0] + '的红色占整张封面的 ' + percent(a) + '，' + names[1] + '占 ' + percent(b) + '。'];
+  }
+  if (q.value(a) === q.value(b)) {
+    const group = q.values.find(row => row[0] === q.value(a));
+    return [names.join('和') + '都归入“' + group[1] + '”', a[q.note] + ' ' + b[q.note]];
+  }
+  return [names[0] + '与' + names[1] + '的' + (state.question === 'title' ? '书名排法不同' : '人物呈现方式不同'),
+    names[0] + '归入“' + q.value(a) + '”，' + names[1] + '归入“' + q.value(b) + '”。'];
 }
-function crossTable(q, groups) {
+function card(book, slot, q, visibleBooks) {
+  const options = visibleBooks.map(b => '<option value="' + b.id + '"' + (b.id === book.id ? ' selected' : '') + '>' + escape(b.title) + '</option>').join('');
+  const samples = book.palette.map(s => '<i style="background:' + s.hex + '" title="' + s.hex + ' · ' + (100*s.share).toFixed(1) + '%"></i>').join('');
+  const meter = state.question === 'red' ? '<div class="area-meter" aria-hidden="true"><i style="width:' + percent(book) + '"></i></div>' : '';
+  return '<article class="case"><select aria-label="选择' + (slot ? '右' : '左') + '侧对读书籍" data-slot="' + slot + '">' + options + '</select>' +
+    '<div class="plate"><img src="' + book.src + '" width="' + book.width + '" height="' + book.height + '" alt="' + escape(book.title) + '，书展封面"></div>' +
+    '<p class="caption">' + q.unit + '</p><div class="metric">' + escape(q.metric(book)) + '</div>' + meter +
+    '<p class="note">' + escape(book[q.note]) + '</p><div class="swatches" aria-label="三个最高频色样">' + samples + '</div>' +
+    '<p class="caption">' + escape(book.press) + ' · ' + book.year + '<br>' + escape(book.author) + '</p>' +
+    '<a target="_blank" rel="noopener" href="' + book.url + '">查看书展原图 ↗</a></article>';
+}
+function crossTable(q, groups, visibleBooks) {
   function row(label, subset) {
     return '<tr><th scope="row">' + label + '</th>' + groups.map(g => '<td>' + subset.filter(b => q.value(b) === g.id).length + '</td>').join('') + '<td>' + subset.length + '</td></tr>';
   }
-  return '<table aria-label="书展主题和当前特征的交叉计数"><thead><tr><th scope="col">书展主题</th>' +
-    groups.map(g => '<th scope="col">' + g.value + '</th>').join('') + '<th scope="col">合计</th></tr></thead><tbody>' +
-    sections.map((section, i) => row(section, books.filter(b => b.section === i))).join('') +
-    '</tbody><tfoot>' + row('全部样本', books) + '</tfoot></table>';
+  return '<table aria-label="当前可见书目的主题与特征"><thead><tr><th scope="col">书展主题</th>' +
+    groups.map(g => '<th scope="col">' + escape(g.label) + '</th>').join('') + '<th scope="col">合计</th></tr></thead><tbody>' +
+    sections.map((label, i) => row(label, visibleBooks.filter(b => b.section === i))).join('') +
+    '</tbody><tfoot>' + row('可见书目合计', visibleBooks) + '</tfoot></table>';
 }
 function render() {
-  const q = questions[state.question], groups = groupsFor(q);
+  const q = questions[state.question], groups = groupsFor(q), hidden = state.hidden[state.question];
+  const visible = groups.filter(g => !hidden.has(g.id));
+  const visibleBooks = books.filter(b => !hidden.has(q.value(b)));
+  const ids = visibleBooks.map(b => b.id);
+  state.pair = [...new Set([...state.pair, ...q.defaults, ...ids])].filter(id => ids.includes(id)).slice(0, 2);
+  const group = visible.find(g => g.id === state.group);
+  if (!group) state.group = null;
+  const pair = state.pair.map(id => byId.get(id));
+  const [headline, explanation] = describe(q, pair);
+  $('headline').textContent = headline;
+  $('explanation').textContent = explanation;
   document.querySelectorAll('[data-question]').forEach(el => el.setAttribute('aria-pressed', el.dataset.question === state.question));
-  $('headline').textContent = q.headline(groups.map(g => g.members.length));
-  $('explanation').textContent = q.explanation;
-  const group = groups.find(g => g.id === state.group);
-  scene.set({ features: groups, locations: featureLocations(groups), books: books.map(b => ({id: b.id, title: b.short || b.title})),
-    active: state.group, selection: [], highlightedBooks: group?.members || [], comparisonBooks: state.pair, featureLabelsFirst: true });
-  $('groups').innerHTML = groups.map(g => '<button data-group="' + escape(g.id) + '" aria-pressed="' + (g.id === state.group) + '"><span class="mark" style="color:' + g.color + '">●</span>' + g.value + ' · ' + g.members.length + ' 本</button>').join('');
-  $('members').innerHTML = group ? '本组书目　' + group.members.map(id => '<button data-book="' + id + '">' + escape(byId.get(id).short || byId.get(id).title) + '</button>').join(' / ') : '亮线连接右侧两本书与各自的特征。点选特征可查看同组书目。';
-  $('pair').innerHTML = state.pair.map((id, i) => card(byId.get(id), i, q)).join('');
-  $('cross').innerHTML = crossTable(q, groups);
+  $('graph-title').textContent = q.title;
+  $('groups').innerHTML = groups.map(g => '<label><input type="checkbox" data-filter="' + escape(g.id) + '" ' + (hidden.has(g.id) ? '' : 'checked') + '><span>' + escape(g.label) + '</span><small>' + g.members.length + ' 本</small></label>').join('');
+  $('visible-count').textContent = '球上显示 ' + visible.length + ' / ' + groups.length + ' 组特征，' + ids.length + ' / ' + books.length + ' 本书';
+  $('restore').disabled = !hidden.size;
+  $('empty-map').hidden = !!ids.length;
+  $('globe').hidden = !ids.length;
+  $('focus-group').disabled = !visible.length;
+  for (const id of ['out', 'reset', 'in']) $(id).disabled = !visible.length;
+  $('focus-group').innerHTML = '<option value="">所有可见书组</option>' + visible.map(g => '<option value="' + escape(g.id) + '"' + (g.id === state.group ? ' selected' : '') + '>' + escape(g.label) + '</option>').join('');
+  const bookLabelIds = new Set(ids.length <= 3 ? ids : [...state.pair, ...(group?.members || [])]);
+  scene.set({ features: visible, ...layout(groups), books: visibleBooks.map(b => ({id:b.id, title:b.short || b.title})),
+    active: state.group, selection: [], highlightedBooks: group?.members || [], comparisonBooks: state.pair, bookLabelIds, featureLabelsFirst:true });
+  $('members').innerHTML = group ? '本组 ' + group.members.length + ' 本　' + group.members.map(id => {
+    const book = byId.get(id);
+    const text = (book.short || book.title) + (state.question === 'red' ? ' ' + percent(book) : '');
+    return '<button data-book="' + id + '">' + escape(text) + '</button>';
+  }).join(' / ') : ids.length ? '亮线连到正在对读的封面。点特征可查看同组书名，拖动可旋转。' : '';
+  $('pair-hint').textContent = pair.length === 1 ? '当前筛选仅有一本' : pair.length ? '可从当前书目换书' : '';
+  $('pair').innerHTML = pair.length ? pair.map((book, i) => card(book, i, q, visibleBooks)).join('') : '<p class="caption">勾选特征后，封面将在此显示。</p>';
+  $('cross').innerHTML = ids.length ? crossTable(q, visible, visibleBooks) : '当前可见书目为 0 本。';
 }
+
 function exportData() {
   const url = URL.createObjectURL(new Blob([coverCSV()], {type:'text/csv;charset=utf-8'}));
   const link = document.createElement('a');
@@ -102,7 +172,20 @@ function exportData() {
 }
 $('questions').innerHTML = Object.entries(questions).map(([key,q]) => '<button data-question="' + key + '">' + q.label + '</button>').join('');
 $('questions').onclick = e => { const el = e.target.closest('[data-question]'); if (el) setQuestion(el.dataset.question); };
-$('groups').onclick = e => { const el = e.target.closest('[data-group]'); if (el) { chooseGroup(el.dataset.group); Array.from($('groups').children).find(b => b.dataset.group === el.dataset.group)?.focus(); } };
+$('groups').onchange = e => {
+  const {filter} = e.target.dataset;
+  const hidden = state.hidden[state.question];
+  if (e.target.checked) hidden.delete(filter);
+  else hidden.add(filter);
+  render();
+  Array.from($('groups').querySelectorAll('input')).find(el => el.dataset.filter === filter).focus();
+};
+$('restore').onclick = () => {
+  state.hidden[state.question].clear();
+  render();
+  $('groups').querySelector('input').focus();
+};
+$('focus-group').onchange = e => chooseGroup(e.target.value);
 $('members').onclick = e => { const el = e.target.closest('[data-book]'); if (el) chooseBook(el.dataset.book); };
 $('pair').onchange = e => {
   const slot = Number(e.target.dataset.slot);

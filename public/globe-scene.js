@@ -226,7 +226,7 @@ export class GlobeScene {
         return [
           b.id,
           {
-            ...project({ x: Math.cos(a) * spread, y: Math.sin(a) * spread, z: 0.14 * Math.sin(a * 2) }),
+            ...project(this.data.bookLocations?.get(b.id) ?? { x: Math.cos(a) * spread, y: Math.sin(a) * spread, z: 0.14 * Math.sin(a * 2) }),
             id: b.id,
             kind: 'book',
             name: b.title,
@@ -292,7 +292,9 @@ export class GlobeScene {
       const selected = p.id === active,
         book = p.kind === 'book';
       if (!selected && p.z < -0.35 && !book && !this.data.featureLabelsFirst) continue;
-      const text = [...p.name].length > 10 ? [...p.name].slice(0, 9).join('') + '…' : p.name;
+      if (book && this.data.bookLabelIds && !this.data.bookLabelIds.has(p.id)) continue;
+      const abbreviate = book || !this.data.featureLabelsFirst;
+      const text = abbreviate && [...p.name].length > 10 ? [...p.name].slice(0, 9).join('') + '…' : p.name;
       c.font = (selected ? '600 ' : '') + '12px "Microsoft YaHei",system-ui,sans-serif';
       const width = c.measureText(text).width + 12,
         height = 20;
